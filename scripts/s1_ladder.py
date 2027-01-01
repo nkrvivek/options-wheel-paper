@@ -7,6 +7,7 @@ Decision DJ-20261104-01; backtest: obsidian wiki/trading/research/hackathon-stra
 Two sleeves run side by side on SPY and QQQ:
   A: sell 0.20 delta put / buy 0.10 delta put     (backtest Sharpe 1.62, 2019-2026)
   B: sell 0.28 delta put / buy 0.15 delta put     (backtest Sharpe 1.51, more P/L)
+     New B entries PAUSED 2027-01-01; any open B spread is still managed
 Entry: first run of each ISO week, expiry 55-70 DTE (nearest 63), only if ORATS IV30 / 20-day HV >= 1.27,
        at most 4 open per sleeve per ticker, size = floor($2,000 / max loss per spread), min 1.
 Exit (checked every run, on mid): cost <= 35% of credit (take 65%), cost >= 3x credit (loss = 2x credit),
@@ -33,6 +34,7 @@ ACCOUNT = "PA3OF0SFKF40"
 STATE = ROOT / "state" / "s1_ladder.json"
 LOG = ROOT / "state" / "s1_ladder_log.jsonl"
 SLEEVES = {"A": (0.20, 0.10), "B": (0.28, 0.15)}
+PAUSED = {"B"}  # no new entries since 2027-01-01 (Vivek): averaged -1.2% of risk over the last 12 months. Exits still run.
 TICKERS = ["SPY", "QQQ"]
 GATE = 1.27
 RISK = 2000.0
@@ -202,6 +204,9 @@ def main():
                     continue
                 rows.append((sym, int(sym[-8:]) / 1000, abs(g["delta"]), float(q["bp"]), float(q["ap"])))
             for sl, (sd, ld) in SLEEVES.items():
+                if sl in PAUSED:
+                    print(f"  sleeve {sl} paused, no new {tk} entry")
+                    continue
                 n_open = sum(1 for p in s["open"] if p["tk"] == tk and p["sleeve"] == sl)
                 if n_open >= MAX_OPEN:
                     continue
